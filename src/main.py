@@ -683,10 +683,21 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     # TODOS OS FUNCIONÁRIOS
     # ========================================================
 
-    funcionarios = sorted(
-        set(dados_horas.keys()) |
-        set(dados_dias.keys())
-    )
+    # Uma tabela por matrícula, com os dados consolidados de todos os nomes.
+    funcionarios_por_matricula = {}
+    for origem in (dados_horas, dados_dias):
+        for (matricula, funcionario), anos_funcionario in origem.items():
+            grupo = funcionarios_por_matricula.setdefault(
+                matricula, {"nomes": set(), "horas": {}, "dias": {}}
+            )
+            grupo["nomes"].add(funcionario)
+            destino = grupo["horas"] if origem is dados_horas else grupo["dias"]
+            for ano, meses in anos_funcionario.items():
+                destino.setdefault(ano, {})
+                for mes, valor in meses.items():
+                    destino[ano][mes] = destino[ano].get(mes, 0) + valor
+
+    funcionarios = sorted(funcionarios_por_matricula)
 
     # ========================================================
     # FUNCIONÁRIOS
@@ -694,17 +705,12 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
 
     for chave_funcionario in funcionarios:
 
-        matricula, funcionario = chave_funcionario
-
-        dados_funcionario = dados_horas.get(
-            chave_funcionario,
-            {}
-        )
-
-        dados_dias_funcionario = dados_dias.get(
-            chave_funcionario,
-            {}
-        )
+        matricula = chave_funcionario
+        grupo = funcionarios_por_matricula[matricula]
+        nomes_funcionario = sorted(grupo["nomes"])
+        funcionario = nomes_funcionario[0] if nomes_funcionario else ""
+        dados_funcionario = grupo["horas"]
+        dados_dias_funcionario = grupo["dias"]
 
         anos = sorted(
             set(dados_funcionario.keys()) |
@@ -724,17 +730,21 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         celula_matricula.alignment = alinhamento_esquerda
         celula_matricula.border = borda_fina
 
-        celula_funcionario = ws.cell(
-            row=linha + 1,
-            column=COLUNA_INICIAL_BRUTA,
-            value=funcionario
-        )
-        celula_funcionario.fill = preenchimento_principal
-        celula_funcionario.font = fonte_funcionario
-        celula_funcionario.alignment = alinhamento_esquerda
-        celula_funcionario.border = borda_fina
+        celulas_funcionario = []
+        for indice_nome, nome in enumerate(nomes_funcionario, start=1):
+            celula_funcionario = ws.cell(
+                row=linha + indice_nome,
+                column=COLUNA_INICIAL_BRUTA,
+                value=nome
+            )
+            celula_funcionario.fill = preenchimento_principal
+            celula_funcionario.font = fonte_funcionario
+            celula_funcionario.alignment = alinhamento_esquerda
+            celula_funcionario.border = borda_fina
+            celulas_funcionario.append(celula_funcionario)
         ws.row_dimensions[linha].height = 20
-        ws.row_dimensions[linha + 1].height = 20
+        for indice_nome in range(1, len(nomes_funcionario) + 1):
+            ws.row_dimensions[linha + indice_nome].height = 20
         # ====================================================
         # TABELA 1 - HORAS BRUTAS
         # ====================================================
@@ -893,7 +903,8 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
             linha += 1
 
         # O nome ocupa a primeira linha dos anos e precisa manter o fundo da matrícula.
-        celula_funcionario.fill = preenchimento_principal
+        for celula_funcionario in celulas_funcionario:
+            celula_funcionario.fill = preenchimento_principal
 
         # ====================================================
         # TABELA 2 - HORAS / CARGA HORÁRIA
@@ -1022,8 +1033,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                 # ------------------------------------------------
 
                 dias = (
-                    dados_dias
-                    .get(funcionario, {})
+                    dados_dias_funcionario
                     .get(ano, {})
                     .get(mes, 0)
                 )
@@ -1077,6 +1087,9 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
             ws.row_dimensions[linha_calculada].height = 20
 
             linha_calculada += 1
+
+        # Reserve espaço para todos os nomes, mesmo se houver mais nomes que anos.
+        linha = max(linha, linha_matricula + len(nomes_funcionario) + 1)
 
         # ====================================================
         # SEPARAÇÃO ENTRE FUNCIONÁRIOS
