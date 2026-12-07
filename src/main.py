@@ -4,16 +4,12 @@ import sys
 import pdfplumber
 
 from pathlib import Path
-from openpyxl import load_workbook
+from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 # ============================================================
 # CONFIGURAÇÃO
 # ============================================================
-
-ARQUIVO_TEMPLATE = Path(
-    r"data\Faltas.xlsx"
-)
 
 NOME_ABA = "Faltas"
 
@@ -478,47 +474,9 @@ def processar_pdf(caminho, dados_horas, dados_dias):
 
 def criar_excel(dados_horas, dados_dias, caminho_saida):
 
-    if not ARQUIVO_TEMPLATE.exists():
-
-        print()
-        print("[ERRO] Template não encontrado:")
-        print(f"       {ARQUIVO_TEMPLATE}")
-
-        return False
-
-    print()
-    print("Abrindo template...")
-
-    try:
-
-        wb = load_workbook(ARQUIVO_TEMPLATE)
-
-    except Exception as erro:
-
-        print(
-            f"[ERRO] Não foi possível abrir "
-            f"o template: {erro}"
-        )
-
-        return False
-
-    # ========================================================
-    # ABA
-    # ========================================================
-
-    if NOME_ABA in wb.sheetnames:
-
-        ws = wb[NOME_ABA]
-
-    else:
-
-        ws = wb.active
-
-        print(
-            f"[INFO] Aba '{NOME_ABA}' não encontrada. "
-            f"Usando '{ws.title}'."
-        )
-
+    wb = Workbook()
+    ws = wb.active
+    ws.title = NOME_ABA
     # ========================================================
     # CORES
     # ========================================================
