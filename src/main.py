@@ -892,6 +892,9 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
 
             linha += 1
 
+        # O nome ocupa a primeira linha dos anos e precisa manter o fundo da matrícula.
+        celula_funcionario.fill = preenchimento_principal
+
         # ====================================================
         # TABELA 2 - HORAS / CARGA HORÁRIA
         # ====================================================
