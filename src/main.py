@@ -486,6 +486,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     COR_MESES = "D9EAF7"           # Azul claro
     COR_ANO = "5B9BD5"
     COR_FUNDO = "F7F9FC"           # Fundo muito claro
+    COR_FUNDO_PADRAO = "F2F2F2"
     COR_BORDA = "D9E1F2"
     COR_TEXTO = "1F2937"
     COR_BRANCO = "FFFFFF"
@@ -512,6 +513,11 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     preenchimento_fundo = PatternFill(
         fill_type="solid",
         fgColor=COR_FUNDO
+    )
+
+    preenchimento_padrao = PatternFill(
+        fill_type="solid",
+        fgColor=COR_FUNDO_PADRAO
     )
 
     # ========================================================
@@ -657,6 +663,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     destino[ano][mes] = destino[ano].get(mes, 0) + valor
 
     funcionarios = sorted(funcionarios_por_matricula)
+    linhas_tabelas_faltas = []
 
     # ========================================================
     # FUNCIONÁRIOS
@@ -1050,6 +1057,10 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         # Reserve espaço para todos os nomes, mesmo se houver mais nomes que anos.
         linha = max(linha, linha_matricula + len(nomes_funcionario) + 1)
 
+        # Guarda as áreas das tabelas para que o cinza de fundo não seja
+        # aplicado às células vazias que fazem parte delas.
+        linhas_tabelas_faltas.append((linha_matricula, linha - 1))
+
         # ====================================================
         # SEPARAÇÃO ENTRE FUNCIONÁRIOS
         # ====================================================
@@ -1059,6 +1070,29 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     # ========================================================
     # SALVAR
     # ========================================================
+
+    # Aplica o cinza ao espaço fora das tabelas e das células informativas.
+    # As células da tabela são identificadas pelas bordas; as que têm dados
+    # preservam seus preenchimentos definidos acima.
+    for linha_celulas in ws.iter_rows(
+        min_row=1,
+        max_row=250,
+        min_col=1,
+        max_col=33
+    ):
+        for celula in linha_celulas:
+            tem_borda = any(
+                getattr(celula.border, lado).style is not None
+                for lado in ("left", "right", "top", "bottom")
+            )
+            esta_em_tabela = (
+                1 <= celula.column <= 15 or 17 <= celula.column <= 29
+            ) and any(
+                linha_inicio <= celula.row <= linha_fim
+                for linha_inicio, linha_fim in linhas_tabelas_faltas
+            )
+            if celula.value is None and not tem_borda and not esta_em_tabela:
+                celula.fill = preenchimento_padrao
 
     try:
 
