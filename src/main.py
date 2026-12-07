@@ -638,7 +638,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     # Tabela 1
 
     ws.column_dimensions["A"].width = 42
-    ws.column_dimensions["B"].width = 15
+    ws.column_dimensions["B"].width = 24
     ws.column_dimensions["C"].width = 10
 
     # Meses A:O
@@ -669,14 +669,13 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     # ========================================================
 
     # Carga horária padrão compartilhada por todas as tabelas.
-    ws["A1"] = "Carga Horária Padrão:"
-    ws["B1"] = CARGA_HORARIA_PADRAO
-    ws["A1"].font = fonte_titulo
-    ws["A1"].alignment = alinhamento_esquerda
-    ws["B1"].font = fonte_funcionario
-    ws["B1"].alignment = alinhamento_centro
-    ws["A1"].border = borda_fina
-    ws["B1"].border = borda_fina
+    ws["B1"] = "Carga horaria padrao"
+    ws["C1"] = CARGA_HORARIA_PADRAO
+    for celula in (ws["B1"], ws["C1"]):
+        celula.fill = preenchimento_principal
+        celula.font = fonte_titulo
+        celula.alignment = alinhamento_centro
+        celula.border = borda_fina
 
     linha = 3
 
@@ -713,6 +712,29 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
             reverse=True
         )
 
+        # Matrícula e cabeçalho ficam na primeira linha; o nome fica logo abaixo.
+        linha_matricula = linha
+        celula_matricula = ws.cell(
+            row=linha,
+            column=COLUNA_INICIAL_BRUTA,
+            value=str(matricula)
+        )
+        celula_matricula.fill = preenchimento_principal
+        celula_matricula.font = fonte_funcionario
+        celula_matricula.alignment = alinhamento_esquerda
+        celula_matricula.border = borda_fina
+
+        celula_funcionario = ws.cell(
+            row=linha + 1,
+            column=COLUNA_INICIAL_BRUTA,
+            value=funcionario
+        )
+        celula_funcionario.fill = preenchimento_principal
+        celula_funcionario.font = fonte_funcionario
+        celula_funcionario.alignment = alinhamento_esquerda
+        celula_funcionario.border = borda_fina
+        ws.row_dimensions[linha].height = 20
+        ws.row_dimensions[linha + 1].height = 20
         # ====================================================
         # TABELA 1 - HORAS BRUTAS
         # ====================================================
@@ -725,19 +747,10 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         # FUNCIONÁRIO
         # ----------------------------------------------------
 
-        celula = ws.cell(
-            row=linha,
-            column=coluna_inicial,
-            value=f"{matricula}\n{funcionario}"
-        )
-
+        celula = ws.cell(row=linha, column=coluna_inicial)
         celula.fill = preenchimento_principal
         celula.font = fonte_funcionario
-        celula.alignment = Alignment(
-            horizontal="left",
-            vertical="center",
-            wrap_text=True
-        )
+        celula.alignment = alinhamento_esquerda
         celula.border = borda_fina
 
         # ----------------------------------------------------
@@ -762,7 +775,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         celula = ws.cell(
             row=linha,
             column=coluna_inicial + 2,
-            value="=$B$1"
+            value="=$C$1"
         )
 
         celula.fill = preenchimento_principal
@@ -771,7 +784,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         celula.border = borda_fina
 
         # Altura do cabeçalho
-        ws.row_dimensions[linha].height = 32
+        ws.row_dimensions[linha].height = 20
 
         # ----------------------------------------------------
         # MESES
@@ -800,6 +813,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         # PRÓXIMA LINHA
         # ----------------------------------------------------
 
+        # O nome e o primeiro ano ficam juntos na linha seguinte ao cabeçalho.
         linha += 1
 
         linha_inicial_bruta = linha
@@ -889,7 +903,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         # ----------------------------------------------------
 
         celula = ws.cell(
-            row=linha_cabecalho_bruto,
+            row=linha_matricula,
             column=coluna_inicial,
             value="Resultado"
         )
@@ -904,7 +918,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         # ----------------------------------------------------
 
         celula = ws.cell(
-            row=linha_cabecalho_bruto,
+            row=linha_matricula,
             column=coluna_inicial + 2,
             value="Ano"
         )
@@ -927,7 +941,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
             )
 
             celula = ws.cell(
-                row=linha_cabecalho_bruto,
+                row=linha_matricula,
                 column=coluna,
                 value=NOMES_MESES[mes]
             )
@@ -1029,7 +1043,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     formula = (
                         f'=IF({horas_brutas}="",'
                         f'{dias},'
-                        f'TRUNC({horas_brutas}/$B$1)'
+                        f'TRUNC({horas_brutas}/$C$1)'
                         f'+{dias})'
                     )
 
@@ -1038,7 +1052,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     formula = (
                         f'=IF({horas_brutas}="",'
                         f'"",'
-                        f'TRUNC({horas_brutas}/$B$1)'
+                        f'TRUNC({horas_brutas}/$C$1)'
                         f')'
                     )
 
@@ -1065,7 +1079,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         # SEPARAÇÃO ENTRE FUNCIONÁRIOS
         # ====================================================
 
-        linha += 2
+        linha += 1
 
     # ========================================================
     # SALVAR
