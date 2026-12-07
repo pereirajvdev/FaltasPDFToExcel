@@ -1,3 +1,4 @@
+import argparse
 import re
 import sys
 import pdfplumber
@@ -1123,15 +1124,21 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
 
 def main():
 
-    if len(sys.argv) < 2:
+    parser = argparse.ArgumentParser(
+        description="Processa PDFs de faltas e gera uma planilha Excel."
+    )
+    parser.add_argument(
+        "folder",
+        help="Pasta que contém os arquivos PDF.",
+    )
+    parser.add_argument(
+        "--pasta",
+        dest="pasta_saida",
+        help="Pasta onde o Excel será salvo. Por padrão, usa a pasta dos PDFs.",
+    )
+    argumentos = parser.parse_args()
 
-        print(
-            'Uso: python src/main.py "folder"'
-        )
-
-        sys.exit(1)
-
-    pasta = Path(sys.argv[1])
+    pasta = Path(argumentos.folder)
 
     if not pasta.exists():
 
@@ -1235,9 +1242,9 @@ def main():
 
     if dados_horas or dados_dias:
 
-        caminho_saida = (
-            pasta / "Faltas.xlsx"
-        )
+        pasta_saida = Path(argumentos.pasta_saida) if argumentos.pasta_saida else pasta
+        pasta_saida.mkdir(parents=True, exist_ok=True)
+        caminho_saida = pasta_saida / "Faltas.xlsx"
 
         sucesso = criar_excel(
             dados_horas,
