@@ -229,6 +229,7 @@ def extrair_horas_619(texto, ano_relatorio):
         )
 
         resultados.append({
+            "matricula": match.group("codigo").strip(),
             "funcionario": funcionario,
             "ano": ano,
             "mes": mes,
@@ -282,6 +283,7 @@ def extrair_dias_682(texto, ano_relatorio):
         )
 
         resultados.append({
+            "matricula": match.group("codigo").strip(),
             "funcionario": funcionario,
             "ano": ano,
             "mes": mes,
@@ -386,30 +388,32 @@ def processar_pdf(caminho, dados_horas, dados_dias):
             )
 
             funcionario = item["funcionario"]
+            matricula = item["matricula"]
+            chave = (matricula, funcionario)
             ano = item["ano"]
             mes = item["mes"]
             horas = item["horas"]
 
-            if funcionario not in dados_horas:
+            if chave not in dados_horas:
 
-                dados_horas[funcionario] = {}
+                dados_horas[chave] = {}
 
-            if ano not in dados_horas[funcionario]:
+            if ano not in dados_horas[chave]:
 
                 dados_horas[
-                    funcionario
+                    chave
                 ][ano] = {}
 
             if mes not in dados_horas[
-                funcionario
+                chave
             ][ano]:
 
                 dados_horas[
-                    funcionario
+                    chave
                 ][ano][mes] = 0
 
             dados_horas[
-                funcionario
+                chave
             ][ano][mes] += horas
 
     # --------------------------------------------------------
@@ -426,6 +430,8 @@ def processar_pdf(caminho, dados_horas, dados_dias):
         for registro in dados:
             
             funcionario = registro["funcionario"]
+            matricula = registro["matricula"]
+            chave = (matricula, funcionario)
 
             ano = registro["ano"]
             mes = registro["mes"]
@@ -435,24 +441,24 @@ def processar_pdf(caminho, dados_horas, dados_dias):
             if quantidade is None:
                 continue
 
-            if funcionario not in dados_dias:
-                dados_dias[funcionario] = {}
+            if chave not in dados_dias:
+                dados_dias[chave] = {}
 
-            if ano not in dados_dias[funcionario]:
-                dados_dias[funcionario][ano] = {}
+            if ano not in dados_dias[chave]:
+                dados_dias[chave][ano] = {}
 
-            if mes not in dados_dias[funcionario][ano]:
-                dados_dias[funcionario][ano][mes] = 0
+            if mes not in dados_dias[chave][ano]:
+                dados_dias[chave][ano][mes] = 0
 
-            dados_dias[funcionario][ano][mes] += quantidade
+            dados_dias[chave][ano][mes] += quantidade
 
     print("  Dias armazenados:")
 
-    for funcionario, anos in dados_dias.items():
+    for (matricula, funcionario), anos in dados_dias.items():
         for ano, meses in anos.items():
             for mes, quantidade in meses.items():
                 print(
-                    f"    {funcionario} | "
+                    f"    {matricula} | {funcionario} | "
                     f"{ano} | "
                     f"{NOMES_MESES.get(mes, mes)} | "
                     f"{quantidade}"
@@ -631,7 +637,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
 
     # Tabela 1
 
-    ws.column_dimensions["A"].width = 32
+    ws.column_dimensions["A"].width = 42
     ws.column_dimensions["B"].width = 15
     ws.column_dimensions["C"].width = 10
 
@@ -662,7 +668,17 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     # POSIÇÃO INICIAL
     # ========================================================
 
-    linha = 1
+    # Carga horária padrão compartilhada por todas as tabelas.
+    ws["A1"] = "Carga Horária Padrão:"
+    ws["B1"] = CARGA_HORARIA_PADRAO
+    ws["A1"].font = fonte_titulo
+    ws["A1"].alignment = alinhamento_esquerda
+    ws["B1"].font = fonte_funcionario
+    ws["B1"].alignment = alinhamento_centro
+    ws["A1"].border = borda_fina
+    ws["B1"].border = borda_fina
+
+    linha = 3
 
     # ========================================================
     # TODOS OS FUNCIONÁRIOS
@@ -677,15 +693,17 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
     # FUNCIONÁRIOS
     # ========================================================
 
-    for funcionario in funcionarios:
+    for chave_funcionario in funcionarios:
+
+        matricula, funcionario = chave_funcionario
 
         dados_funcionario = dados_horas.get(
-            funcionario,
+            chave_funcionario,
             {}
         )
 
         dados_dias_funcionario = dados_dias.get(
-            funcionario,
+            chave_funcionario,
             {}
         )
 
@@ -710,12 +728,16 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         celula = ws.cell(
             row=linha,
             column=coluna_inicial,
-            value=funcionario
+            value=f"{matricula}\n{funcionario}"
         )
 
         celula.fill = preenchimento_principal
         celula.font = fonte_funcionario
-        celula.alignment = alinhamento_esquerda
+        celula.alignment = Alignment(
+            horizontal="left",
+            vertical="center",
+            wrap_text=True
+        )
         celula.border = borda_fina
 
         # ----------------------------------------------------
@@ -740,7 +762,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         celula = ws.cell(
             row=linha,
             column=coluna_inicial + 2,
-            value=CARGA_HORARIA_PADRAO
+            value="=$B$1"
         )
 
         celula.fill = preenchimento_principal
@@ -748,14 +770,8 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
         celula.alignment = alinhamento_centro
         celula.border = borda_fina
 
-        linha_carga_horaria = linha
-
-        coluna_carga_horaria = (
-            coluna_inicial + 2
-        )
-
         # Altura do cabeçalho
-        ws.row_dimensions[linha].height = 24
+        ws.row_dimensions[linha].height = 32
 
         # ----------------------------------------------------
         # MESES
@@ -984,11 +1000,6 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                 # LETRA DA CARGA HORÁRIA
                 # ------------------------------------------------
 
-                coluna_carga_letra = ws.cell(
-                    row=1,
-                    column=COLUNA_INICIAL_BRUTA + 2
-                ).column_letter
-
                 # ------------------------------------------------
                 # DIAS 00682
                 # ------------------------------------------------
@@ -1018,9 +1029,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     formula = (
                         f'=IF({horas_brutas}="",'
                         f'{dias},'
-                        f'TRUNC({horas_brutas}/'
-                        f'${coluna_carga_letra}'
-                        f'${linha_carga_horaria})'
+                        f'TRUNC({horas_brutas}/$B$1)'
                         f'+{dias})'
                     )
 
@@ -1029,9 +1038,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     formula = (
                         f'=IF({horas_brutas}="",'
                         f'"",'
-                        f'TRUNC({horas_brutas}/'
-                        f'${coluna_carga_letra}'
-                        f'${linha_carga_horaria})'
+                        f'TRUNC({horas_brutas}/$B$1)'
                         f')'
                     )
 
@@ -1159,9 +1166,9 @@ def main():
 
     total = 0
 
-    for funcionario in sorted(
-        dados_horas
-    ):
+    for chave_funcionario in sorted(dados_horas):
+
+        matricula, funcionario = chave_funcionario
 
         print()
         print(
@@ -1169,24 +1176,18 @@ def main():
         )
 
         for ano in sorted(
-            dados_horas[
-                funcionario
-            ],
+            dados_horas[chave_funcionario],
             reverse=True
         ):
 
             for mes in sorted(
-                dados_horas[
-                    funcionario
-                ][ano]
+                dados_horas[chave_funcionario][ano]
             ):
 
-                horas = dados_horas[
-                    funcionario
-                ][ano][mes]
+                horas = dados_horas[chave_funcionario][ano][mes]
 
                 print(
-                    f"  {mes:02d}/{ano}: "
+                    f"  {matricula} | {mes:02d}/{ano}: "
                     f"{horas:.2f} horas"
                 )
 
