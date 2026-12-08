@@ -476,6 +476,10 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
 
     wb = Workbook()
     ws = wb.active
+    # Recalcula fórmulas ao abrir para refletir alterações nas cargas individuais.
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
     ws.title = NOME_ABA
     # ========================================================
     # CORES
@@ -1013,6 +1017,8 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     f"{linha_bruta}"
                 )
 
+                referencia_carga_horaria = f"$C${linha_matricula}"
+
                 # ------------------------------------------------
                 # FÓRMULA
                 # ------------------------------------------------
@@ -1022,7 +1028,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     formula = (
                         f'=IF({horas_brutas}="",'
                         f'{dias},'
-                        f'TRUNC({horas_brutas}/$C$1)'
+                        f'TRUNC({horas_brutas}/{referencia_carga_horaria})'
                         f'+{dias})'
                     )
 
@@ -1031,7 +1037,7 @@ def criar_excel(dados_horas, dados_dias, caminho_saida):
                     formula = (
                         f'=IF({horas_brutas}="",'
                         f'"",'
-                        f'TRUNC({horas_brutas}/$C$1)'
+                        f'TRUNC({horas_brutas}/{referencia_carga_horaria})'
                         f')'
                     )
 
